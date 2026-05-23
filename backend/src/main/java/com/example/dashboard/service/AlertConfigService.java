@@ -19,7 +19,7 @@ public class AlertConfigService {
     private final ObjectMapper objectMapper = new ObjectMapper()
             .findAndRegisterModules()
             .enable(SerializationFeature.INDENT_OUTPUT);
-    private final Path configPath = Path.of("data", "alert-config.json");
+    private Path configPath = Path.of("data", "alert-config.json");
 
     private AlertConfig config;
 
@@ -38,6 +38,7 @@ public class AlertConfigService {
     }
 
     public synchronized AlertConfigView updateConfig(AlertConfigUpdateRequest request) throws IOException {
+        validate(request);
         AlertConfig next = new AlertConfig();
         next.setThresholds(request.getThresholds());
         next.setBrowserNotificationEnabled(request.isBrowserNotificationEnabled());
@@ -45,6 +46,30 @@ public class AlertConfigService {
         this.config = next;
         objectMapper.writeValue(configPath.toFile(), next);
         return getView();
+    }
+
+    private void validate(AlertConfigUpdateRequest request) {
+        if (request.getThresholds() == null || request.getThresholds().isEmpty()) {
+            throw new IllegalArgumentException("Thresholds must not be empty");
+        }
+        if (request.getSilentWindowMinutes() < 1) {
+            throw new IllegalArgumentException("Silent window must be at least 1 minute");
+        }
+        for (var entry : request.getThresholds().entrySet()) {
+            AlertThreshold t = entry.getValue();
+            if (t == null) {
+                throw new IllegalArgumentException("Threshold for " + entry.getKey() + " must not be null");
+            }
+            if (t.getWarning() < 0 || t.getWarning() > 100) {
+                throw new IllegalArgumentException(entry.getKey() + " warning must be between 0 and 100");
+            }
+            if (t.getCritical() < 0 || t.getCritical() > 100) {
+                throw new IllegalArgumentException(entry.getKey() + " critical must be between 0 and 100");
+            }
+            if (t.getWarning() >= t.getCritical()) {
+                throw new IllegalArgumentException(entry.getKey() + " warning must be less than critical");
+            }
+        }
     }
 
     private AlertConfig loadOrCreateDefault() throws IOException {

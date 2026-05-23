@@ -26,9 +26,12 @@ Spring Boot + Vue alert dashboard baseline.
 - `POST /api/alert-events/sample`
 - `POST /api/alert-events/{id}/ack`
 - `POST /api/alert-events/{id}/silence`
+- `GET /api/maintenance-windows`
+- `GET /api/maintenance-windows/summary`
+- `POST /api/maintenance-windows`
 
 ## Notes
 
 - Threshold config is persisted as JSON.
 - Alert events merge by host + resource + severity.
-- The UI already has a dashboard shell, summary cards, a floating alert center, and config controls.
+- The UI already has a dashboard shell, summary cards, a floating alert center, config controls, and a maintenance window workspace.

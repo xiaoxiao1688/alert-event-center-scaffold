@@ -1,19 +1,15 @@
 package com.example.dashboard.controller;
 
 import com.example.dashboard.dto.AlertActionResponse;
-import com.example.dashboard.dto.ApiResponse;
 import com.example.dashboard.dto.AlertTriggerRequest;
 import com.example.dashboard.model.AlertEvent;
-import com.example.dashboard.model.AlertSeverity;
-import com.example.dashboard.model.AlertThreshold;
-import com.example.dashboard.model.ResourceType;
 import com.example.dashboard.service.AlertConfigService;
 import com.example.dashboard.service.AlertEventService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -36,17 +32,23 @@ public class AlertEventController {
 
     @PostMapping("/sample")
     public AlertEvent createSample(@RequestBody AlertTriggerRequest request) {
-        AlertThreshold threshold = configService.getConfig().getThresholds().get(request.getResourceType());
-        return eventService.record(request.getHost(), request.getResourceType(), request.getSeverity(), request.getValue(), threshold);
+        int silentWindow = configService.getConfig().getSilentWindowMinutes();
+        return eventService.record(
+                request.getHost(),
+                request.getResourceType(),
+                request.getSeverity(),
+                request.getValue(),
+                silentWindow);
     }
 
     @PostMapping("/{id}/ack")
-    public ApiResponse<AlertActionResponse> acknowledge(@PathVariable String id) {
-        return ApiResponse.ok(eventService.acknowledge(id));
+    public AlertActionResponse acknowledge(@PathVariable String id) {
+        return eventService.acknowledge(id);
     }
 
     @PostMapping("/{id}/silence")
-    public ApiResponse<AlertActionResponse> silence(@PathVariable String id) {
-        return ApiResponse.ok(eventService.silence(id, 10));
+    public AlertActionResponse silence(@PathVariable String id) {
+        int silentWindow = configService.getConfig().getSilentWindowMinutes();
+        return eventService.silence(id, silentWindow);
     }
 }
